@@ -408,7 +408,19 @@ builtins.intersectAttrs super {
 
   # 2026-10-26: `lua` is an alias, which hackage2nix does not see, so
   # cabal2nix's substitution of lua5_4 for it does not apply.
-  lua = super.lua.override { lua = pkgs.lua5_4; };
+  # The Haskell builder passes --hsc2hs-option=--cross-compile for every cross
+  # build, and hsc2hs cannot evaluate #const_str in that mode:
+  #   src/Lua/Constants.hsc:107 directive const_str cannot be handled in
+  #   cross-compilation mode
+  # Upstream ships a cabal flag for exactly this case, which swaps the probed
+  # LUA_VERSION/LUA_RELEASE/LUA_COPYRIGHT strings for literals. Its own
+  # description notes those constants "may become inaccurate" as a result,
+  # which is why it stays off for native builds.
+  lua = overrideCabal (drv: {
+    configureFlags =
+      (drv.configureFlags or [ ])
+      ++ lib.optional (pkgs.stdenv.buildPlatform != pkgs.stdenv.hostPlatform) "-fcross-compile";
+  }) (super.lua.override { lua = pkgs.lua5_4; });
 
   # Heist's test suite requires system pandoc
   heist = addTestToolDepend pkgs.pandoc super.heist;
