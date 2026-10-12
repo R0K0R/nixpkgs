@@ -19,7 +19,11 @@ let
           "-mabi=${stdenv.targetPlatform.clang.abi}"
         ]
       )
-    else if (!lib.systems.equals stdenv.targetPlatform stdenv.hostPlatform) then
+    # Only when the triples differ: with the same triple the flag names libclang's
+    # default target anyway, and bindgen appends these args after the caller's own,
+    # so it would override a deliberate `-target bpf` (scx) whenever the platforms
+    # differ in something else, e.g. gcc.arch.
+    else if stdenv.targetPlatform.config != stdenv.hostPlatform.config then
       "--target=${stdenv.targetPlatform.config}"
     else
       "";
