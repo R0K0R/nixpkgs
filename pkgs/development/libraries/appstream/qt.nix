@@ -27,7 +27,7 @@ stdenv.mkDerivation {
   # The build platform's pkg-config, which appstream's data/meson.build
   # needs for its `dependency('appstream', native: true)` when cross-building
   # ("Native appstream required for cross-building" otherwise).
-  depsBuildBuild = appstream.depsBuildBuild;
+  ${if stdenv.hostPlatform != stdenv.buildPlatform then "depsBuildBuild" else null} = appstream.depsBuildBuild;
 
   nativeBuildInputs = appstream.nativeBuildInputs ++ [ qttools ];
 

@@ -46,8 +46,8 @@ let
       jq
       gitMinimal
       installShellFiles
-      which
     ]
+    ++ lib.optional (stdenv.hostPlatform != stdenv.buildPlatform) which
     ++ lib.optionals stdenv.hostPlatform.isDarwin [ darwin.DarwinTools ];
 
     __structuredAttrs = true;

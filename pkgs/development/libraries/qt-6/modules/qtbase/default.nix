@@ -311,8 +311,9 @@ stdenv.mkDerivation {
     qttranslations != null && !isCrossBuild
   ) "-DINSTALL_TRANSLATIONSDIR=${qttranslations}/translations";
 
-  env.NIX_CFLAGS_COMPILE = "-DNIXPKGS_QT_PLUGIN_PREFIX=\"${qtPluginPrefix}\"";
-
+  env = {
+    NIX_CFLAGS_COMPILE = "-DNIXPKGS_QT_PLUGIN_PREFIX=\"${qtPluginPrefix}\"";
+  }
   # cmake re-emits the cross-compiler's implicit glibc include path as an
   # explicit -isystem, which GCC promotes ahead of its own built-in C++
   # system directories (an explicit -isystem takes priority, and GCC
@@ -330,10 +331,11 @@ stdenv.mkDerivation {
   # deduplicated away by GCC, but -isystem is respected in the given order.
   # Both the generic and target-specific include dirs are needed (the latter
   # provides bits/c++config.h).
-  env.NIX_CXXFLAGS_COMPILE_BEFORE =
-    lib.optionalString (isCrossBuild || (stdenv.isIntraISACross or false))
-      ("-isystem ${stdenv.cc.cc}/include/c++/${lib.getVersion stdenv.cc.cc}"
-      + " -isystem ${stdenv.cc.cc}/include/c++/${lib.getVersion stdenv.cc.cc}/${stdenv.hostPlatform.config}");
+  // lib.optionalAttrs (isCrossBuild || (stdenv.isIntraISACross or false)) {
+    NIX_CXXFLAGS_COMPILE_BEFORE =
+      "-isystem ${stdenv.cc.cc}/include/c++/${lib.getVersion stdenv.cc.cc}"
+      + " -isystem ${stdenv.cc.cc}/include/c++/${lib.getVersion stdenv.cc.cc}/${stdenv.hostPlatform.config}";
+  };
 
   # qatomicwait.cpp compiles with -mwaitpkg (the UMWAIT instruction) as part of
   # libQt6Core, which makes waitpkg a *required* CPU feature for every tool
@@ -342,7 +344,7 @@ stdenv.mkDerivation {
   # machine is actually doing the build, not just on hosts new enough to
   # support waitpkg. Strip the flag from the generated ninja rules after
   # configure so native tools work on any x86_64 host.
-  postConfigure = lib.optionalString (!isCrossBuild) ''
+  ${if !isCrossBuild && (stdenv.isIntraISACross or false) then "postConfigure" else null} = ''
     find . -name '*.ninja' | xargs sed -i 's/ -mwaitpkg//g'
   '';
 
@@ -392,7 +394,34 @@ stdenv.mkDerivation {
             ;
         };
         meta.license = lib.licenses.mit;
-      } ../../hooks/qtbase-setup-hook.sh;
+      } (
+        /*
+          In intra-ISA cross builds the build platform's qtbase (for cmake's
+          tools: rcc, moc, qmlcachegen) and the host's (the library being
+          linked) are both set up, the host's second. They share the ABI, so
+          the mismatch is a false positive. Patched here and not in the file,
+          which native builds take from the binary cache.
+        */
+        if stdenv.isIntraISACross or false then
+          let
+            official = builtins.readFile ../../hooks/qtbase-setup-hook.sh;
+            patched =
+              lib.replaceStrings
+                [
+                  ''"$__nix_qtbase" != "@qtbaseOut@"''
+                  ''"''${qttoolsPathSeen:-}" != "$1"''
+                ]
+                [
+                  ''"$__nix_qtbase" != "@qtbaseOut@" && "''${NIX_IS_INTRA_ISA_CROSS-}" != "1"''
+                  ''"''${qttoolsPathSeen:-}" != "$1" && "''${NIX_IS_INTRA_ISA_CROSS-}" != "1"''
+                ]
+                official;
+          in
+          assert patched != official;
+          builtins.toFile "qtbase-setup-hook.sh" patched
+        else
+          ../../hooks/qtbase-setup-hook.sh
+      );
     in
     "${hook}/nix-support/setup-hook";
 

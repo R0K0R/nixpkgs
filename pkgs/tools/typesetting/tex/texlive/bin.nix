@@ -436,7 +436,7 @@ rec {
 
     # ICU 76 moved ucol_openRules from libicuuc to libicui18n; upmendex's
     # configure only requests the icu-uc and icu-io pkg-config components.
-    env.NIX_LDFLAGS = "-licui18n";
+    ${if stdenv.hostPlatform != stdenv.buildPlatform then "env" else null}.NIX_LDFLAGS = "-licui18n";
 
     # autoconf 2.72 has a bug where AC_PROG_CXX would reject c++20 compilers,
     # and attempts to switch to c++98 or c++11 instead of using the compiler's
@@ -719,7 +719,7 @@ rec {
     # ICU 76 moved ucol_strcollUTF8 from libicuuc to libicui18n; the
     # bibtex-x configure script only requests the icu-uc and icu-io
     # pkg-config components.
-    env.NIX_LDFLAGS = "-licui18n";
+    ${if stdenv.hostPlatform != stdenv.buildPlatform then "env" else null}.NIX_LDFLAGS = "-licui18n";
 
     preConfigure = "cd texk/bibtex-x";
 
@@ -864,14 +864,14 @@ rec {
         nativeBuildInputs = [
           pkg-config
           perl
-          # clisp runs during configure (--with-clisp-runtime probe) and
-          # during build (generates xindy.mem). It must be in
-          # nativeBuildInputs so it lands in PATH on the BUILD machine;
-          # buildInputs only provides HOST libraries and isn't added to
-          # PATH under strictDeps / cross builds.
-          clisp
-        ];
-        buildInputs = [
+        ]
+        # clisp runs during configure (--with-clisp-runtime probe) and
+        # during build (generates xindy.mem). It must be in
+        # nativeBuildInputs so it lands in PATH on the BUILD machine;
+        # buildInputs only provides HOST libraries and isn't added to
+        # PATH under strictDeps / cross builds.
+        ++ lib.optional (stdenv.hostPlatform != stdenv.buildPlatform) clisp;
+        buildInputs = lib.optional (!(stdenv.hostPlatform != stdenv.buildPlatform)) clisp ++ [
           libiconv
           perl
         ];

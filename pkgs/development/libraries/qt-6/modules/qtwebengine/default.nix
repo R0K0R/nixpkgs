@@ -91,7 +91,6 @@ qtModule {
     # GN failed on any builder that cannot execute host code.
     (buildPackages.python3.withPackages (ps: with ps; [ html5lib ]))
     which
-    nodejs
   ]
   # In cross builds, FindGn.cmake requires exactly QT_REPO_MODULE_VERSION
   # (6.140.0 for this release). The stock nixpkgs gn reports "2341" (upstream
@@ -109,6 +108,7 @@ qtModule {
     else
       [ gn ]
   )
+  ++ [ nodejs ]
   ++ lib.optionals stdenv.hostPlatform.isDarwin [
     bootstrap_cmds
     cctools
@@ -284,7 +284,7 @@ qtModule {
 
   requiredSystemFeatures = [ "big-parallel" ];
 
-  postConfigure =
+  ${if !stdenv.buildPlatform.canExecute stdenv.hostPlatform then "postConfigure" else null} =
     # cmake's create_pkg_config_host_wrapper() generates
     # pkg-config-host_wrapper.sh, which unsets PKG_CONFIG_PATH before calling
     # the nix HOST pkg-config wrapper. The nix wrapper's own variable

@@ -116,7 +116,7 @@ stdenv.mkDerivation (
     ]
     ++ args.cmakeFlags or [ ];
 
-    preConfigure = (args.preConfigure or "") + ''
+    ${if isCrossOrPseudo then "preConfigure" else null} = (args.preConfigure or "") + ''
       # In cross builds, nixpkgs' cmake env hook fires at targetOffset, so
       # NIXPKGS_CMAKE_PREFIX_PATH is never populated for HOST Qt packages and
       # cmake can't locate Qt6Config.cmake via CMAKE_PREFIX_PATH. Set it
@@ -129,7 +129,7 @@ stdenv.mkDerivation (
 
     moveToDev = false;
 
-    postInstall =
+    ${if isCrossOrPseudo then "postInstall" else null} =
       (args.postInstall or "")
       + ''
         if [[ -n "''${dev:-}" ]]; then

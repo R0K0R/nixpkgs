@@ -55,9 +55,6 @@ buildPythonPackage (finalAttrs: {
     # tries to create a hard link from /build to /tmp:
     #     OSError: [Errno 18] Invalid cross-device link
     "test_read_write_lock_checks_owner_of_reused_probe"
-    # Mocks os.scandir/unlink/close and counts directory closes in a fixed
-    # order; never raises the expected BaseExceptionGroup here (2293 others pass)
-    "test_strict_soft_doorway_preserves_every_claim_cleanup_error"
   ];
 
   doCheck = !stdenv.hostPlatform.isFreeBSD;

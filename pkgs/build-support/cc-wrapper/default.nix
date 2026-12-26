@@ -749,6 +749,9 @@ stdenvNoCC.mkDerivation {
     ../setup-hooks/role.bash
   ]
   ++ optional (cc.langC or true) ./setup-hook.sh
+  ++ optional (
+    (cc.langC or true) && targetPrefix != "" && targetPlatform.config == hostPlatform.config
+  ) ./intra-isa-path-priority.sh
   ++ optional (cc.langFortran or false) ./fortran-hook.sh
   ++ optional (targetPlatform.isWindows || targetPlatform.isCygwin) (
     stdenvNoCC.mkDerivation {

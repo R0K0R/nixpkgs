@@ -44,7 +44,7 @@ stdenv.mkDerivation (finalAttrs: {
   # object list). Remove both the add_subdirectory and any
   # set_property(DIRECTORY examples ...) referencing the now-absent
   # directory (leaving the latter causes a configure error).
-  postPatch = lib.optionalString (stdenv.hostPlatform != stdenv.buildPlatform) ''
+  ${if stdenv.hostPlatform != stdenv.buildPlatform then "postPatch" else null} = ''
     sed -i '/add_subdirectory(examples)/d;/set_property.*DIRECTORY.*examples/d' CMakeLists.txt
   '';
 

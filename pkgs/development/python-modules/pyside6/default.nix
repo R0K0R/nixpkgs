@@ -75,7 +75,8 @@ stdenv.mkDerivation (finalAttrs: {
       --replace-fail \
         'string(FIND "''${_module_dir}" "''${_core_abs_dir}" found_basepath)' \
         'set (found_basepath 0)'
-
+  ''
+  + lib.optionalString (stdenv.hostPlatform != stdenv.buildPlatform) ''
     # QWebEngineExtensionInfo/Manager are guarded by
     # QT_CONFIG(webengine_extensions), which is disabled in this qtwebengine
     # build (-1). shiboken6 finds no class definition for them and skips
@@ -142,8 +143,9 @@ stdenv.mkDerivation (finalAttrs: {
   postInstall = ''
     cd ../../..
     chmod +w .
-    ${python.pythonOnBuildForHost.interpreter} setup.py egg_info --build-type=pyside6 \
-      --qtpaths ${python.pkgs.qt6.qtbase}/bin/qtpaths6
+    ${python.pythonOnBuildForHost.interpreter} setup.py egg_info --build-type=pyside6${
+      lib.optionalString (stdenv.hostPlatform != stdenv.buildPlatform) " --qtpaths ${python.pkgs.qt6.qtbase}/bin/qtpaths6"
+    }
     cp -r PySide6.egg-info $out/${python.sitePackages}/
 
     mkdir -p "$devtools"

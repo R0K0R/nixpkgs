@@ -81,7 +81,7 @@ stdenv.mkDerivation (finalAttrs: {
   # can be relinked before another job has finished installing
   # libcanberra-gtk3.so, failing with "cannot find -lcanberra-gtk3". Observed
   # intermittently; install is cheap, so serialize it.
-  enableParallelInstalling = false;
+  ${if stdenv.hostPlatform != stdenv.buildPlatform then "enableParallelInstalling" else null} = false;
 
   passthru = lib.optionalAttrs (gtkSupport != null) {
     gtkModule = if gtkSupport == "gtk2" then "/lib/gtk-2.0" else "/lib/gtk-3.0/";

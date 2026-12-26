@@ -72,7 +72,7 @@ stdenv.mkDerivation (finalAttrs: {
   # The gcc version regex only knows 3.x to 5.x. Newer gcc falls back to parsing the
   # whole `--version` line, which breaks on a target-prefixed compiler: the digits of
   # "x86_64-unknown-linux-gnu-gcc" are read as the version and MATH fails.
-  postPatch = ''
+  postPatch = lib.optionalString (stdenv.hostPlatform != stdenv.buildPlatform) ''
     substituteInPlace src/shared/cmake/MacroCheckGccVisibility.cmake \
       --replace-fail '"[345]\\.[0-9]\\.[0-9]"' '"[0-9]+\\.[0-9]+\\.[0-9]+"'
   ''

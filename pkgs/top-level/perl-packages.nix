@@ -16875,7 +16875,7 @@ with self;
     # which calls File::Path::rmtree -> Cwd::fastcwd(). In some build
     # environments fastcwd() returns a trailing newline, and Perl 5.42
     # crashes trying to stat() a path containing one.
-    postPatch = ''
+    postPatch = lib.optionalString (stdenv.hostPlatform != stdenv.buildPlatform) ''
       sed -i '/add_to_cleanup/d' Build.PL
     '';
     meta = {
@@ -22238,7 +22238,7 @@ with self;
       # for unknown reason, the first run of Build fails
       ./Build || true
     '';
-    postPatch = ''
+    postPatch = lib.optionalString (stdenv.hostPlatform != stdenv.buildPlatform) ''
       # delete_filetree uses File::Path::rmtree, which calls Cwd::getcwd() to
       # save/restore the working directory. In some build environments,
       # getcwd() returns a path with a trailing newline; Perl 5.42 then
@@ -22247,7 +22247,6 @@ with self;
       # to bypass the entire File::Path cwd-tracking chain.
       sed -i 's|File::Path::rmtree(\$_, 0, 0);|system("rm", "-rf", "--", $_);|g; s|File::Path::rmtree(\$f, 0, 0);|system("rm", "-rf", "--", $f);|g' \
         lib/Module/Build/Base.pm
-    '' + lib.optionalString (stdenv.hostPlatform != stdenv.buildPlatform) ''
       # remove version check since miniperl uses a stub of File::Temp, which do not provide a version:
       # https://github.com/arsv/perl-cross/blob/master/cnf/stub/File/Temp.pm
       sed -i '/File::Temp/d' \
@@ -33772,11 +33771,10 @@ with self;
       ./scripts/yath test -j ${if stdenv.hostPlatform.isDarwin then "1" else "$NIX_BUILD_CORES"}
     '';
 
-    # t/integration/help.t's `yath help help` produces no output under Perl
-    # 5.42 (same underlying area as
-    # https://github.com/Test-More/Test2-Harness/issues/290 and related
-    # issues), failing the test regardless of platform.
-    doCheck = false;
+    # The t/integration/preload.t test is broken on riscv64 & powerpc64
+    # https://github.com/Test-More/Test2-Harness/issues/290
+    doCheck =
+      !stdenv.hostPlatform.isRiscV && !(stdenv.hostPlatform.isPower64 && stdenv.hostPlatform.isBigEndian);
 
     propagatedBuildInputs = [
       DataUUID

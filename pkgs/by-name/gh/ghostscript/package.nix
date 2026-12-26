@@ -98,6 +98,8 @@ stdenv.mkDerivation (finalAttrs: {
 
   depsBuildBuild = [
     buildPackages.stdenv.cc
+  ]
+  ++ lib.optionals (stdenv.hostPlatform != stdenv.buildPlatform) [
     # genarch and echogs are buildPlatform aux tools (compiled with
     # CCAUX=$CC_FOR_BUILD, set in preConfigure), but base/unix-aux.mak links
     # them with the project-wide LDFLAGS, which include -lpaper from the
@@ -163,7 +165,8 @@ stdenv.mkDerivation (finalAttrs: {
     rm -rf jpeg libpng zlib jasper expat tiff lcms2mt jbig2dec freetype cups/libs ijs openjpeg
 
     sed "s@if ( test -f \$(INCLUDE)[^ ]* )@if ( true )@; s@INCLUDE=/usr/include@INCLUDE=/no-such-path@" -i base/unix-aux.mak
-
+  ''
+  + lib.optionalString (stdenv.hostPlatform != stdenv.buildPlatform) ''
     # genarch/echogs (this file's "aux" code generators, compiled with
     # $CCAUX=$CC_FOR_BUILD above, not the main $CC) fail under gcc 15 +
     # glibc 2.42: glibc's own bits/stdint-uintn.h typedef trips
@@ -183,6 +186,8 @@ stdenv.mkDerivation (finalAttrs: {
     # ghostscript's own configure.ac already strips this same flag for C++
     # (GXXFLAGS, ~line 3973) via the same sed pattern -- this extends that to C.
     sed -i 's/-Werror=declaration-after-statement//' configure.ac
+  ''
+  + ''
     sed "s@^ZLIBDIR=.*@ZLIBDIR=${zlib.dev}/include@" -i configure.ac
 
     # Sidestep a bug in autoconf-2.69 that sets the compiler for all checks to
@@ -201,7 +206,8 @@ stdenv.mkDerivation (finalAttrs: {
 
   # GCC 15 defaults -Wdeclaration-after-statement to an error for C sources
   # using this pattern; downgrade back to a warning.
-  env.NIX_CFLAGS_COMPILE = "-Wno-error=declaration-after-statement";
+  ${if stdenv.hostPlatform != stdenv.buildPlatform then "env" else null}.NIX_CFLAGS_COMPILE =
+    "-Wno-error=declaration-after-statement";
 
   configureFlags = [
     "CFLAGS=-std=gnu17"

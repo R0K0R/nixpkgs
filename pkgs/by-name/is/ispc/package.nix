@@ -26,7 +26,7 @@
 # CLANGPP_EXECUTABLE path must exist regardless; use the unwrapped clang.cc,
 # which has plain clang/clang++ binaries irrespective of any cross prefix.
 let
-  clangBin = llvmPackages.clang.cc;
+  clangBin = if stdenv.hostPlatform != stdenv.buildPlatform then llvmPackages.clang.cc else llvmPackages.clang;
 in
 
 stdenv.mkDerivation (finalAttrs: {

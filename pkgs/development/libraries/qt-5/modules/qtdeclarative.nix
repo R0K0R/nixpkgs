@@ -1,4 +1,5 @@
 {
+  stdenv,
   qtModule,
   python3,
   qtbase,
@@ -17,7 +18,7 @@ qtModule {
     "dev"
     "bin"
   ];
-  postPatch = ''
+  ${if stdenv.hostPlatform != stdenv.buildPlatform then "postPatch" else null} = ''
     # GCC 15 no longer transitively includes <cstdint> via other standard
     # headers, so uint32_t/uint64_t used here are no longer declared.
     sed -i '/#include <QCryptographicHash>/a #include <cstdint>' src/qml/compiler/qv4compiler.cpp

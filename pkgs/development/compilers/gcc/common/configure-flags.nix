@@ -57,9 +57,12 @@ let
   # inherits a PATH where the depsBuildBuild gcc shadows the cross wrapper,
   # breaking the build. When the configs match, honour disableBootstrap for
   # fortran/go like every other language.
+  sharedTriple =
+    hostPlatform.config == targetPlatform.config
+    && !(hostIsTarget && lib.systems.equals stdenv.buildPlatform hostPlatform);
   disableBootstrap' =
     disableBootstrap
-    && (hostPlatform.config == targetPlatform.config || (!langFortran && !langGo));
+    && (sharedTriple || (!langFortran && !langGo));
 
   crossMingw = !hostIsTarget && targetPlatform.isMinGW;
   crossDarwin = !hostIsTarget && targetPlatform.libc == "libSystem";

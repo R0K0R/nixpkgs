@@ -151,6 +151,8 @@ dart-bin.overrideAttrs (oldAttrs: {
   postPatch = ''
     sed --in-place '/"-fsanitize=memory"/d' build/config/compiler/BUILD.gn
     patchShebangs runtime/tools/
+  ''
+  + lib.optionalString (stdenv.hostPlatform != stdenv.buildPlatform) ''
     # A C linkage declaration conflict is a fatal error under -Werror; drop it.
     sed --in-place 's/"-Werror"//g' build/config/compiler/BUILD.gn
     # GCC 15 removed these C math functions from the global namespace in C++
@@ -159,6 +161,8 @@ dart-bin.overrideAttrs (oldAttrs: {
     for func in fpclassify signbit isnan isinf isfinite; do
       sed --in-place -E "s/(^|[^:])''${func}\(/\1std::''${func}(/g" runtime/vm/simulator_riscv.cc
     done
+  ''
+  + ''
     sed --in-place 's/ldflags = pkgresult\[4\]/ldflags = []/' build/config/linux/pkg_config.gni
     cp ${
       fetchurl {

@@ -37,6 +37,8 @@ stdenv'.mkDerivation (finalAttrs: {
     "-DBUILD_TESTS=OFF"
     "-DNUMPY_INCLUDE_DIR=${numpy.coreIncludeDir}"
     "-Dis_pyside6_superproject_build=1"
+  ]
+  ++ lib.optionals (stdenv.hostPlatform != stdenv.buildPlatform) [
     # shiboken6's cmake uses both find_package(Python) and
     # ${Python3_EXECUTABLE} in add_custom_command. In cross builds, cmake
     # won't search PATH for either, so set both explicitly (otherwise the

@@ -38,11 +38,8 @@ buildPythonPackage (finalAttrs: {
     hash = "sha256-Uk3r6aYhrjYJ8GrMKfdlv3/muK/uUynd4pd1yWCwSOM=";
   };
 
-  patches = [
-    # https://github.com/Textualize/rich/issues/4209
-    ./Update-to-pygments-2.21.0.patch
-    ./fix-brokenpipeerror-py313.patch
-  ];
+  # https://github.com/Textualize/rich/issues/4209
+  patches = [ ./Update-to-pygments-2.21.0.patch ];
 
   build-system = [ poetry-core ];
 
