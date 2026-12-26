@@ -43,4 +43,12 @@
     "CFLAGS_KERNEL=-I${clangLib}/lib/clang/${majorVer}/include"
   ]
 )
+++ lib.optionals (stdenv.hostPlatform != stdenv.buildPlatform) [
+  # The build machine's helper tools (libbpf, objtool, resolve_btfids) see the
+  # host's glibc headers here, not as system headers, so glibc's own __REDIRECT
+  # declarations trip tools/' -Wredundant-decls -Werror (7.4, glibc 2.44).
+  # Building the tools alone does not show it.
+  "HOSTCFLAGS=-Wno-error"
+  "EXTRA_WARNINGS="
+]
 ++ extraMakeFlags
