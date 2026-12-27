@@ -149,7 +149,9 @@ stdenv.mkDerivation (
       "python"
     ];
 
-    separateDebugInfo = stdenv.buildPlatform.is64bit; # OOMs on 32 bit
+    # OOMs on 32 bit. Not in intra-ISA cross builds, which no cache has: -g makes
+    # the build tree outgrow 25 GB, for symbols nobody there uses.
+    separateDebugInfo = stdenv.buildPlatform.is64bit && !(stdenv.isIntraISACross or false);
 
     postInstall = ''
       ln -sv $out/bin/clang $out/bin/cpp
