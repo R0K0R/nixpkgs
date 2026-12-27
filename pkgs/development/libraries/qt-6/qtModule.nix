@@ -187,7 +187,8 @@ stdenv.mkDerivation (
         "out"
         "dev"
       ];
-    separateDebugInfo = args.separateDebugInfo or true;
+    # Without in intra-ISA cross builds: qtdeclarative's tree needs over 27 GB with -g.
+    separateDebugInfo = args.separateDebugInfo or (!(stdenv.isIntraISACross or false));
 
     dontWrapQtApps = args.dontWrapQtApps or true;
 
