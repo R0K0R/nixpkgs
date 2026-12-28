@@ -301,7 +301,18 @@ let
           qtbase,
           qtwayland,
         }:
-        makeSetupHook {
+        (
+          # Intra-ISA cross: this hook propagates the build platform's qtbase and,
+          # through depsTargetTargetPropagated, the target's. Both setup hooks run
+          # while it is built; tell them that the pair is intended.
+          if
+            stdenv.targetPlatform != stdenv.hostPlatform
+            && stdenv.targetPlatform.config == stdenv.hostPlatform.config
+          then
+            drv: drv.overrideAttrs { NIX_IS_INTRA_ISA_CROSS = "1"; }
+          else
+            lib.id
+        ) (makeSetupHook {
           name = "wrap-qt5-apps-hook";
           propagatedBuildInputs = [
             qtbase.dev
@@ -316,7 +327,7 @@ let
             inherit qtbase wrapQtAppsHook;
           };
           meta.license = lib.licenses.mit;
-        } ../hooks/wrap-qt-apps-hook.sh
+        } ../hooks/wrap-qt-apps-hook.sh)
       ) { };
     }
     // lib.optionalAttrs config.allowAliases {
